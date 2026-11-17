@@ -125,7 +125,7 @@ def _remember_tool_status(tool_name: str, status_message: str) -> None:
     _tool_status_messages[tool_name] = status_message
 
 
-def _create_pydantic_model_from_schema(tool_name: str, parameters: Dict[str, Any]) -> type[BaseModel]:
+def _create_pydantic_model_from_schema(tool_name: str, parameters: Any) -> type[BaseModel]:
     """
     Create a Pydantic model from a JSON schema parameters definition.
 
@@ -330,11 +330,12 @@ async def _call_tool_endpoint(
             return f"Error: Configuration not available for {app_tool.name}"
         config = cast(RunnableConfig, ctx)
 
-    if not isinstance(config, dict):
+    raw_config: Any = config
+    if not isinstance(raw_config, dict):
         return f"Error: Configuration not available for {app_tool.name}"
 
-    configurable_val = config.get('configurable')
-    configurable: Dict[str, Any] = configurable_val if isinstance(configurable_val, dict) else config
+    configurable_val = raw_config.get('configurable')
+    configurable: Dict[str, Any] = configurable_val if isinstance(configurable_val, dict) else dict(raw_config)
     uid = configurable.get('user_id') or configurable.get('uid') or config.get('user_id') or config.get('uid')
     if not uid:
         return f"Error: User ID not found for {app_tool.name}"
